@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="format-detection" content="telephone=no">
+  <title>Speaker Timer</title>
+  <meta name="description" content="Speaker-facing meeting timer with green, amber and red signals. Works offline.">
+  <meta name="theme-color" content="#0d6e9c">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Timer">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <!-- iPad launch screens: dark instead of a white flash when opened from the Home Screen -->
+  <link rel="apple-touch-startup-image" href="splash/ipad-1536x2048.png" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="splash/ipad-2048x1536.png" media="(device-width: 768px) and (device-height: 1024px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
+  <link rel="apple-touch-startup-image" href="splash/ipad-1488x2266.png" media="(device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="splash/ipad-2266x1488.png" media="(device-width: 744px) and (device-height: 1133px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
+  <link rel="apple-touch-startup-image" href="splash/ipad-1620x2160.png" media="(device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="splash/ipad-2160x1620.png" media="(device-width: 810px) and (device-height: 1080px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
+  <link rel="apple-touch-startup-image" href="splash/ipad-1640x2360.png" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="splash/ipad-2360x1640.png" media="(device-width: 820px) and (device-height: 1180px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
+  <link rel="apple-touch-startup-image" href="splash/ipad-1668x2224.png" media="(device-width: 834px) and (device-height: 1112px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="splash/ipad-2224x1668.png" media="(device-width: 834px) and (device-height: 1112px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
+  <link rel="apple-touch-startup-image" href="splash/ipad-1668x2388.png" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="splash/ipad-2388x1668.png" media="(device-width: 834px) and (device-height: 1194px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
+  <link rel="apple-touch-startup-image" href="splash/ipad-1668x2420.png" media="(device-width: 834px) and (device-height: 1210px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="splash/ipad-2420x1668.png" media="(device-width: 834px) and (device-height: 1210px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
+  <link rel="apple-touch-startup-image" href="splash/ipad-2048x2732.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="splash/ipad-2732x2048.png" media="(device-width: 1024px) and (device-height: 1366px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
+  <link rel="apple-touch-startup-image" href="splash/ipad-2064x2752.png" media="(device-width: 1032px) and (device-height: 1376px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+  <link rel="apple-touch-startup-image" href="splash/ipad-2752x2064.png" media="(device-width: 1032px) and (device-height: 1376px) and (-webkit-device-pixel-ratio: 2) and (orientation: landscape)">
+  <link rel="preload" href="fonts/poppins-600.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+<!--APP-START-->
+<!-- Launch logo: shown by the app itself on each fresh launch when a logo has been uploaded. -->
+<div id="launch" class="launch" aria-hidden="true"><img id="launch-logo" alt=""></div>
+<script>
+  // Apply the saved clock colour and logo before the first paint, so the launch screen and
+  // clock never flash the default colour. The full logic lives in app.js (applyLook).
+  (function () {
+    try {
+      var root = document.documentElement;
+      var look = (JSON.parse(localStorage.getItem('speaker-timer-v1')) || {}).look;
+      if (look && /^#[0-9a-f]{6}$/i.test(look.bg)) {
+        root.style.setProperty('--clock-bg', look.bg);
+        if (look.fg) root.style.setProperty('--on-clock', look.fg);
+      }
+      var logo = localStorage.getItem('speaker-timer-logo');
+      if (logo) { root.classList.add('has-logo'); document.getElementById('launch-logo').src = logo; }
+    } catch (e) { /* storage blocked: defaults apply */ }
+  })();
+</script>
+<div id="app">
+
+  <!-- ============ MAIN: the speaker-facing clock (start-up screen) ============ -->
+  <section id="main-view" class="view" data-phase="ready">
+    <header class="main-top">
+      <div class="slot-nav">
+        <button type="button" id="prev-slot" class="icon-btn ready-only" aria-label="Previous slot">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div id="timer-label" class="timer-label"></div>
+        <button type="button" id="next-slot" class="icon-btn ready-only" aria-label="Next slot">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <button type="button" id="settings-btn" class="icon-btn ready-only" aria-label="Settings">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      </button>
+    </header>
+
+    <div id="paused-badge" class="paused-badge" hidden>Paused</div>
+    <img id="clock-logo" class="clock-logo ready-only" alt="Logo" hidden>
+    <div class="clock"><span id="clock-text">7:00</span></div>
+
+    <footer class="main-bottom">
+      <div id="ready-info" class="ready-info ready-only"></div>
+      <div class="timer-controls">
+        <button type="button" id="reset-btn" class="ctl" aria-label="Reset">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M3 3v5h5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          <span class="ctl-text">Reset</span>
+        </button>
+        <button type="button" id="stop-btn" class="ctl" aria-label="Stop">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg>
+          <span class="ctl-text">Stop</span>
+        </button>
+        <button type="button" id="startpause-btn" class="ctl ctl-primary" aria-label="Start">
+          <svg viewBox="0 0 24 24" aria-hidden="true"></svg>
+          <span class="ctl-text">Start</span>
+        </button>
+      </div>
+    </footer>
+  </section>
+
+  <!-- ============ SETTINGS ============ -->
+  <section id="settings-view" class="view" data-mode="simple">
+    <header class="settings-head">
+      <div>
+        <h1>Settings <span class="app-name">Speaker Timer</span></h1>
+        <span class="accent-rule" aria-hidden="true"></span>
+      </div>
+      <button type="button" id="done-btn" class="primary">Done</button>
+    </header>
+
+    <div id="install-tip" class="install-tip" hidden>
+      <p><b>Install on this iPad:</b> tap <span class="share-glyph" aria-label="Share">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 7l4-4 4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 11v9h12v-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+        Share, then <b>Add to Home Screen</b>. It then opens full screen, works with no Wi-Fi and keeps your settings.</p>
+      <button type="button" id="install-tip-close" class="del" aria-label="Dismiss">×</button>
+    </div>
+
+    <section class="card">
+      <h2 class="eyebrow">Timer</h2>
+      <div class="toggles">
+        <div class="seg" role="radiogroup" aria-label="Mode">
+          <button type="button" id="mode-simple" role="radio" data-mode="simple">Simple</button>
+          <button type="button" id="mode-conference" role="radio" data-mode="conference">Conference</button>
+        </div>
+        <div class="seg" role="radiogroup" aria-label="Clock direction">
+          <button type="button" id="dir-down" role="radio" data-dir="down">Count down</button>
+          <button type="button" id="dir-up" role="radio" data-dir="up">Count up</button>
+        </div>
+      </div>
+      <p id="dir-hint" class="hint"></p>
+    </section>
+
+    <section class="card">
+      <h2 class="eyebrow">Colours and times</h2>
+      <div class="sig-rows">
+        <div class="sig-row" data-row="green">
+          <label class="sig-check"><input type="checkbox" id="sig-green" data-sig="green"><b class="dot d-green"></b>Green</label>
+          <div class="mmss big simple-only"><input id="s-min-mm" class="mm" inputmode="numeric" maxlength="2" aria-label="Green minutes"><span>:</span><input id="s-min-ss" class="ss" inputmode="numeric" maxlength="2" aria-label="Green seconds"></div>
+          <span class="sig-desc"><span class="simple-only">Minimum time reached</span><span class="conf-only">At each slot’s min time</span></span>
+        </div>
+        <div class="sig-row" data-row="amber">
+          <label class="sig-check"><input type="checkbox" id="sig-amber" data-sig="amber"><b class="dot d-amber"></b>Amber</label>
+          <div class="mmss big simple-only"><input id="s-amb-mm" class="mm" inputmode="numeric" maxlength="2" aria-label="Amber minutes"><span>:</span><input id="s-amb-ss" class="ss" inputmode="numeric" maxlength="2" aria-label="Amber seconds"></div>
+          <span class="sig-desc"><span class="simple-only">Time to start wrapping up</span><span class="conf-only">At each slot’s amber time</span></span>
+        </div>
+        <div class="sig-row" data-row="red">
+          <label class="sig-check"><input type="checkbox" id="sig-red" data-sig="red"><b class="dot d-red"></b>Red</label>
+          <div class="mmss big simple-only"><input id="s-max-mm" class="mm" inputmode="numeric" maxlength="2" aria-label="Red minutes"><span>:</span><input id="s-max-ss" class="ss" inputmode="numeric" maxlength="2" aria-label="Red seconds"></div>
+          <span class="sig-desc"><span class="simple-only">Maximum time. Count down starts here.</span><span class="conf-only">At each slot’s max time</span></span>
+        </div>
+        <div class="sig-row" data-row="bell">
+          <label class="sig-check"><input type="checkbox" id="sig-bell" data-sig="bell"><b class="dot d-bell"></b>Flashing</label>
+          <div class="secs big"><input id="bell-after" inputmode="numeric" maxlength="3" aria-label="Seconds after red"><span>s</span></div>
+          <span class="sig-desc">After red</span>
+        </div>
+      </div>
+      <p class="muted small">Untick a colour to skip it. The screen keeps the colour before it.</p>
+    </section>
+
+    <section class="card">
+      <h2 class="eyebrow">Logo and clock colour</h2>
+      <div class="look">
+        <div class="look-preview" aria-hidden="true">
+          <img id="logo-preview" alt="" hidden>
+          <span class="look-digits">7:00</span>
+        </div>
+        <div class="look-controls">
+          <div class="look-row">
+            <span class="look-label">Logo</span>
+            <label class="ghost small-btn file-btn">Upload logo<input type="file" id="logo-input" accept="image/png,image/jpeg,image/webp,image/svg+xml" hidden></label>
+            <button type="button" id="logo-remove" class="ghost small-btn danger">Remove logo</button>
+          </div>
+          <p class="muted small">Recommended: a landscape logo, about <b>5:2</b> (for example 1000 × 400 px), as a PNG with a transparent background or an SVG. Use a white or light version, because it sits on the clock colour. It shows while the clock waits and on launch, and is saved on this device only.</p>
+          <div class="look-row">
+            <label class="look-label" for="bg-hex">Clock colour</label>
+            <span class="hex-field"><span aria-hidden="true">#</span><input id="bg-hex" maxlength="7" inputmode="text" autocapitalize="characters" autocomplete="off" spellcheck="false" aria-label="Clock colour HEX code"></span>
+            <span id="bg-swatch" class="bg-swatch" aria-hidden="true"></span>
+            <button type="button" id="bg-reset" class="ghost small-btn">Use default</button>
+          </div>
+          <p id="bg-note" class="muted small"></p>
+          <div class="look-row">
+            <button type="button" class="ghost small-btn export-btn">Save settings file</button>
+            <label class="ghost small-btn file-btn">Load settings file<input type="file" class="import-input" accept=".json,application/json" hidden></label>
+          </div>
+          <p class="muted small">The settings file holds the logo, colour, times and agenda, so you can copy them to another device.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="card simple-only">
+      <h2 class="eyebrow">Recent timers</h2>
+      <div id="recents" class="recents"></div>
+      <p id="recents-empty" class="muted small">Timers you start show up here. The last four unique ones are kept.</p>
+    </section>
+
+    <section class="card conf-only">
+      <h2 class="eyebrow">Agenda</h2>
+      <p class="muted small agenda-help">Tap a slot to make it the next one on the clock. On the clock screen, ‹ and › move between slots.</p>
+      <div class="agenda-head">
+        <span>Role</span><span>Name</span><span class="c-green">Min</span><span class="c-amber">Amber</span><span class="c-red">Max</span><span>Used</span><span></span>
+      </div>
+      <ol id="agenda" class="agenda"></ol>
+      <div class="agenda-actions">
+        <button type="button" id="add-slot" class="ghost">+ Add slot</button>
+        <span class="spacer"></span>
+        <button type="button" class="ghost small-btn export-btn">Save file</button>
+        <label class="ghost small-btn file-btn">Load file<input type="file" class="import-input" accept=".json,application/json" hidden></label>
+        <button type="button" id="reset-agenda" class="ghost small-btn danger">Reset agenda</button>
+      </div>
+    </section>
+  </section>
+
+  <!-- ============ SUMMARY ============ -->
+  <section id="summary-view" class="view">
+    <div class="summary-card">
+      <p class="eyebrow" id="sum-label">Time taken</p>
+      <div id="sum-time" class="sum-time">0:00</div>
+      <p id="sum-verdict" class="verdict"></p>
+      <dl class="sum-grid">
+        <div><dt>Green</dt><dd id="sum-min"></dd></div>
+        <div><dt>Amber</dt><dd id="sum-amb"></dd></div>
+        <div><dt>Red</dt><dd id="sum-max"></dd></div>
+      </dl>
+      <div class="sum-actions">
+        <button type="button" id="resume-btn" class="ghost">Resume timer</button>
+        <button type="button" id="again-btn" class="ghost">Restart</button>
+        <button type="button" id="back-btn" class="primary">Done</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="confirm" class="confirm" hidden>
+    <div class="confirm-box" role="dialog" aria-modal="true" aria-labelledby="confirm-msg">
+      <p id="confirm-msg"></p>
+      <div class="confirm-actions">
+        <button type="button" id="confirm-no" class="ghost">Cancel</button>
+        <button type="button" id="confirm-yes" class="primary danger-fill">Confirm</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast" hidden></div>
+</div>
+
+<template id="slot-tpl">
+  <li class="slot">
+    <input class="role" placeholder="Role" aria-label="Role">
+    <input class="name" placeholder="Name" aria-label="Speaker name">
+    <div class="mmss compact t-min"><input class="min-mm mm" inputmode="numeric" maxlength="2" aria-label="Min minutes"><span>:</span><input class="min-ss ss" inputmode="numeric" maxlength="2" aria-label="Min seconds"></div>
+    <div class="mmss compact t-amb"><input class="amb-mm mm" inputmode="numeric" maxlength="2" aria-label="Amber minutes"><span>:</span><input class="amb-ss ss" inputmode="numeric" maxlength="2" aria-label="Amber seconds"></div>
+    <div class="mmss compact t-max"><input class="max-mm mm" inputmode="numeric" maxlength="2" aria-label="Max minutes"><span>:</span><input class="max-ss ss" inputmode="numeric" maxlength="2" aria-label="Max seconds"></div>
+    <div class="used"><span class="used-text">–</span><span class="used-bar"><i></i></span></div>
+    <button type="button" class="del" aria-label="Delete slot">×</button>
+  </li>
+</template>
+<!--APP-END-->
+
+<script src="app.js"></script>
+</body>
+</html>
