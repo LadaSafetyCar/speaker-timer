@@ -1,3 +1,5 @@
+<img width="1879" height="966" alt="image" src="https://github.com/user-attachments/assets/a80448a0-0450-4063-89cb-15b1cf4ed6ed" />
+
 # Speaker Timer
 
 A speaker-facing meeting timer. The whole screen turns green, amber and red, and the digits are sized to fill the display so they can be read from the lectern. Inspired by [fangfufu/toastmaster-timer](https://github.com/fangfufu/toastmaster-timer). 
