@@ -7,7 +7,7 @@ It's written with Claude so use at your own risk.
 It is plain HTML, CSS and JavaScript. There is no build step, and it works offline once installed.
 
 ## Website (Github Page)
-If you want to use the app itself, please click at this link: [https://ladasafetycar.github.io/speaker-timer/](https://ladasafetycar.github.io/speaker-timer/).
+If you just want to use the app with no hosting, please click at this link: [https://ladasafetycar.github.io/speaker-timer/](https://ladasafetycar.github.io/speaker-timer/)
 
 ## Features
 
